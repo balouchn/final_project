@@ -80,6 +80,9 @@ indicator. Accordingly:
   suggesting the year represents every country.
 - Regional values are not combined with countries, and regional aggregations are not
   summed because labels and boundaries can overlap.
+- The globe reference contains Natural Earth 1:50m country label points. It matches
+  209 of the dataset's 220 ISO-3 entities; unmatched entities have no plotted marker.
+  These points are representative label locations, not geometric centroids.
 
 ## Story and visualization design
 
@@ -100,7 +103,22 @@ GDP comparison, year-specific rankings, then direct multi-country transitions:
    order in a tie.
 6. **Transition comparison:** 2–4 countries, selected year window, renewable-share
    comparison and separate technology-generation comparison with shared TWh units.
+7. **Interactive 3D globe:** country markers are placed at Natural Earth label points.
+   Color shows renewable electricity share and marker size represents reported
+   renewable generation. A year slider/animation and country details expose available
+   values; entities without matched coordinates are omitted.
+8. **Animated share race:** horizontal bars animate country renewable-electricity
+   shares across a chosen interval. Only countries observed in every year of that
+   interval are ranked; improvement is reported as an endpoint difference in
+   percentage points, not a change in generation.
+9. **Technology fingerprint:** a country-by-technology heatmap shows absolute
+   generation (TWh) or component generation as a percentage of the same row's total
+   renewable generation. Missing or zero denominators and missing components remain
+   missing; component values are not imputed.
+10. **Global transition gap:** three linked analyses show country-level share
+    distributions by world region, a country-year observed/missing share matrix, and
+    source-reported regional share trends from the separate regional CSV. Region data
+    is not recomputed from, averaged with, or added to country data.
 
-The sidebar focus country supplies defaults to related views. Selection controls and
-chart hover values permit inspection. A reset restores the transition-comparison
-defaults.
+The shared focus country supplies defaults to related views. Selection controls and
+chart hover values permit inspection. Chapter-specific filters remain independent.

@@ -1,0 +1,228 @@
+iso_code,country,latitude,longitude,region
+ABW,Aruba,12.5174,-69.972795,North America
+AFG,Afghanistan,34.164262,66.496586,Asia
+AGO,Angola,-12.182762,17.984249,Africa
+AIA,Anguilla,18.242979,-63.026361,North America
+ALA,Aland,60.156467,19.869671,Europe
+ALB,Albania,40.654855,20.11384,Europe
+AND,Andorra,42.547643,1.539409,Europe
+ARE,United Arab Emirates,23.466285,54.547256,Asia
+ARG,Argentina,-33.501159,-64.173331,South America
+ARM,Armenia,40.459077,44.800564,Asia
+ASM,American Samoa,-14.32671,-170.747153,Oceania
+ATG,Antigua and Barbuda,17.352249,-61.790612,North America
+AUS,Australia,-24.129522,134.04972,Oceania
+AUT,Austria,47.518859,14.130515,Europe
+AZE,Azerbaijan,40.402387,47.210994,Asia
+BDI,Burundi,-3.332836,29.917086,Africa
+BEL,Belgium,50.785392,4.800448,Europe
+BEN,Benin,10.324775,2.352018,Africa
+BFA,Burkina Faso,12.673048,-1.36388,Africa
+BGD,Bangladesh,24.214956,89.684963,Asia
+BGR,Bulgaria,42.508785,25.15709,Europe
+BHR,Bahrain,26.055972,50.554816,Asia
+BHS,The Bahamas,26.401789,-77.146688,North America
+BIH,Bosnia and Herzegovina,44.091051,18.06841,Europe
+BLM,Saint Barthelemy,17.901987,-62.833193,North America
+BLR,Belarus,53.821888,28.417701,Europe
+BLZ,Belize,17.202068,-88.712962,North America
+BMU,Bermuda,32.296592,-64.763573,North America
+BOL,Bolivia,-16.666015,-64.593433,South America
+BRA,Brazil,-12.098687,-49.55945,South America
+BRB,Barbados,13.163709,-59.568966,North America
+BRN,Brunei,4.448298,114.551943,Asia
+BTN,Bhutan,27.536685,90.040294,Asia
+BWA,Botswana,-22.102634,24.179216,Africa
+CAF,Central African Republic,6.989681,20.906897,Africa
+CAN,Canada,60.324287,-101.9107,North America
+CHE,Switzerland,46.719114,7.463965,Europe
+CHL,Chile,-38.151771,-72.318871,South America
+CHN,China,32.498178,106.337289,Asia
+CIV,Ivory Coast,7.49139,-5.568618,Africa
+CMR,Cameroon,4.585041,12.473488,Africa
+COD,Democratic Republic of the Congo,-1.858167,23.458829,Africa
+COG,Republic of the Congo,0.142331,15.9005,Africa
+COK,Cook Islands,-21.215993,-159.785675,Oceania
+COL,Colombia,3.373111,-73.174347,South America
+COM,Comoros,-11.727683,43.318094,Africa
+CPV,Cabo Verde,15.074761,-23.639434,Africa
+CRI,Costa Rica,10.0651,-84.077922,North America
+CUB,Cuba,21.334024,-77.975855,North America
+CUW,Curaçao,12.145039,-68.920578,North America
+CYM,Cayman Islands,19.319862,-81.24055,North America
+CYP,Cyprus,34.913329,33.084182,Asia
+CZE,Czechia,49.882364,15.377555,Europe
+DEU,Germany,50.961733,9.678348,Europe
+DJI,Djibouti,11.976343,42.498825,Africa
+DMA,Dominica,15.458829,-61.344958,North America
+DNK,Denmark,55.966965,9.018163,Europe
+DOM,Dominican Republic,19.104137,-70.653998,North America
+DZA,Algeria,27.397406,2.808241,Africa
+ECU,Ecuador,-1.259076,-78.188375,South America
+EGY,Egypt,26.186173,29.445837,Africa
+ERI,Eritrea,15.787401,38.285566,Africa
+ESH,Western Sahara,23.967592,-12.630304,Africa
+ESP,Spain,40.090953,-3.464718,Europe
+EST,Estonia,58.724865,25.867126,Europe
+ETH,Ethiopia,8.032795,39.0886,Africa
+FIN,Finland,63.252361,27.276449,Europe
+FJI,Fiji,-17.826099,177.975427,Oceania
+FLK,Falkland Islands,-51.608913,-58.738602,South America
+FRA,France,46.696113,2.552275,Europe
+FRO,Faroe Islands,62.185604,-7.058429,Europe
+FSM,Federated States of Micronesia,6.887553,158.234019,Oceania
+GAB,Gabon,-0.437739,11.835939,Africa
+GBR,United Kingdom,54.402739,-2.116346,Europe
+GEO,Georgia,41.870087,43.735724,Asia
+GGY,Guernsey,49.463533,-2.561736,Europe
+GHA,Ghana,7.717639,-1.036941,Africa
+GIN,Guinea,10.618516,-10.016402,Africa
+GMB,Gambia,13.641721,-14.998318,Africa
+GNB,Guinea-Bissau,12.163712,-14.52413,Africa
+GNQ,Equatorial Guinea,2.333,8.9902,Africa
+GRC,Greece,39.492763,21.72568,Europe
+GRD,Grenada,12.113156,-61.680461,North America
+GRL,Greenland,74.319387,-39.335251,North America
+GTM,Guatemala,14.982133,-90.497134,North America
+GUM,Guam,13.354173,144.703614,Oceania
+GUY,Guyana,5.124317,-58.942643,South America
+HKG,Hong Kong S.A.R.,22.448829,114.097769,Asia
+HND,Honduras,14.794801,-86.887604,North America
+HRV,Croatia,45.805799,16.37241,Europe
+HTI,Haiti,19.263784,-72.224051,North America
+HUN,Hungary,47.086841,19.447867,Europe
+IDN,Indonesia,-0.954404,101.892949,Asia
+IMN,Isle of Man,54.220833,-4.530069,Europe
+IND,India,22.686852,79.358105,Asia
+IRL,Ireland,53.078726,-7.798588,Europe
+IRN,Iran,32.166225,54.931495,Asia
+IRQ,Iraq,33.09403,43.26181,Asia
+ISL,Iceland,64.779286,-18.673711,Europe
+ISR,Israel,30.911148,34.847915,Asia
+ITA,Italy,44.732482,11.076907,Europe
+JAM,Jamaica,18.137124,-77.318767,North America
+JEY,Jersey,49.220808,-2.090146,Europe
+JOR,Jordan,30.805025,36.375991,Asia
+JPN,Japan,36.142538,138.44217,Asia
+KAZ,Kazakhstan,49.054149,68.685548,Asia
+KEN,Kenya,0.549043,37.907632,Africa
+KGZ,Kyrgyzstan,41.66854,74.532637,Asia
+KHM,Cambodia,12.647584,104.50487,Asia
+KIR,Kiribati,1.820437,-157.384577,Oceania
+KNA,Saint Kitts and Nevis,17.336558,-62.757975,North America
+KOR,South Korea,36.384924,128.129504,Asia
+KWT,Kuwait,29.413628,47.313999,Asia
+LAO,Laos,19.431821,102.533912,Asia
+LBN,Lebanon,34.133368,35.992892,Asia
+LBR,Liberia,6.447177,-9.460379,Africa
+LBY,Libya,26.638944,18.011015,Africa
+LCA,Saint Lucia,13.892371,-60.980094,North America
+LIE,Liechtenstein,47.111405,9.559439,Europe
+LKA,Sri Lanka,7.581097,80.704823,Asia
+LSO,Lesotho,-29.480158,28.246639,Africa
+LTU,Lithuania,55.103703,24.089932,Europe
+LUX,Luxembourg,49.733732,6.07762,Europe
+LVA,Latvia,57.066872,25.458723,Europe
+MAC,Macao S.A.R,22.129735,113.556038,Asia
+MAF,Saint Martin,18.081302,-63.049399,North America
+MAR,Morocco,31.650723,-7.187296,Africa
+MCO,Monaco,43.739652,7.398291,Europe
+MDA,Moldova,47.434999,28.487904,Europe
+MDG,Madagascar,-18.628288,46.704241,Africa
+MEX,Mexico,23.919988,-102.289448,North America
+MHL,Marshall Islands,7.082568,171.193609,Oceania
+MKD,North Macedonia,41.558223,21.555839,Europe
+MLI,Mali,18.692713,-2.038455,Africa
+MLT,Malta,35.892886,14.433005,Europe
+MMR,Myanmar,21.573855,95.804497,Asia
+MNE,Montenegro,42.803101,19.143727,Europe
+MNG,Mongolia,45.997488,104.150405,Asia
+MNP,Northern Mariana Islands,15.188188,145.734397,Oceania
+MOZ,Mozambique,-13.94323,37.83789,Africa
+MRT,Mauritania,19.587062,-9.740299,Africa
+MSR,Montserrat,16.73717,-62.188252,North America
+MWI,Malawi,-13.386737,33.608082,Africa
+MYS,Malaysia,2.528667,113.83708,Asia
+NAM,Namibia,-20.575298,17.108166,Africa
+NCL,New Caledonia,-21.064697,165.084004,Oceania
+NER,Niger,17.446195,9.504356,Africa
+NFK,Norfolk Island,-29.033042,167.954531,Oceania
+NGA,Nigeria,9.439799,7.50322,Africa
+NIC,Nicaragua,12.670697,-85.069347,North America
+NIU,Niue,-19.045956,-169.862565,Oceania
+NLD,Netherlands,52.422211,5.61144,Europe
+NOR,Norway,61.357092,9.679975,Europe
+NPL,Nepal,28.297925,83.639914,Asia
+NRU,Nauru,-0.520261,166.932644,Oceania
+NZL,New Zealand,-39.759,172.787,Oceania
+OMN,Oman,22.120427,57.336553,Asia
+PAK,Pakistan,29.328389,68.545632,Asia
+PAN,Panama,8.72198,-80.352106,North America
+PCN,Pitcairn Islands,-24.364576,-128.317536,Oceania
+PER,Peru,-12.976679,-72.90016,South America
+PHL,Philippines,11.198,122.465,Asia
+PLW,Palau,7.518252,134.580157,Oceania
+PNG,Papua New Guinea,-5.695285,143.910216,Oceania
+POL,Poland,51.990316,19.490468,Europe
+PRI,Puerto Rico,18.234668,-66.481065,North America
+PRK,North Korea,39.885252,126.444516,Asia
+PRT,Portugal,39.606675,-8.271754,Europe
+PRY,Paraguay,-21.674509,-60.146394,South America
+PSE,Palestine,32.047431,35.291341,Asia
+PYF,French Polynesia,-17.628081,-149.46157,Oceania
+QAT,Qatar,25.237383,51.143509,Asia
+ROU,Romania,45.733237,24.972624,Europe
+RUS,Russia,58.249357,44.686469,Europe
+RWA,Rwanda,-1.897196,30.103894,Africa
+SAU,Saudi Arabia,23.806908,44.6996,Asia
+SDN,Sudan,16.330746,29.260657,Africa
+SEN,Senegal,15.138125,-14.778586,Africa
+SGP,Singapore,1.366587,103.816925,Asia
+SLB,Solomon Islands,-8.029548,159.170468,Oceania
+SLE,Sierra Leone,8.617449,-11.763677,Africa
+SLV,El Salvador,13.685371,-88.890124,North America
+SMR,San Marino,43.933916,12.441206,Europe
+SOM,Somalia,3.568925,45.19238,Africa
+SPM,Saint Pierre and Miquelon,47.040344,-56.332352,North America
+SRB,Republic of Serbia,44.189919,20.787989,Europe
+SSD,South Sudan,7.230477,30.390151,Africa
+STP,São Tomé and Principe,0.9709,7.021,Africa
+SUR,Suriname,4.143987,-55.91094,South America
+SVK,Slovakia,48.734044,19.049868,Europe
+SVN,Slovenia,46.06076,14.915312,Europe
+SWE,Sweden,65.85918,19.01705,Europe
+SWZ,eSwatini,-26.533676,31.467264,Africa
+SXM,Sint Maarten,18.04088,-63.070133,North America
+SYR,Syria,35.006636,38.277783,Asia
+TCA,Turks and Caicos Islands,21.81663,-71.752704,North America
+TCD,Chad,15.142959,18.645041,Africa
+TGO,Togo,8.80722,1.058113,Africa
+THA,Thailand,15.45974,101.073198,Asia
+TJK,Tajikistan,38.199835,72.587276,Asia
+TKM,Turkmenistan,39.855246,58.676647,Asia
+TLS,East Timor,-8.803705,125.854679,Asia
+TON,Tonga,-21.210026,-175.163014,Oceania
+TTO,Trinidad and Tobago,10.9989,-60.9184,North America
+TUN,Tunisia,33.687263,9.007881,Africa
+TUR,Turkey,39.345388,34.508268,Asia
+TUV,Tuvalu,-8.513717,179.209587,Oceania
+TWN,Taiwan,23.652408,120.868204,Asia
+TZA,United Republic of Tanzania,-6.051866,34.959183,Africa
+UGA,Uganda,1.972589,32.948555,Africa
+UKR,Ukraine,49.724739,32.140865,Europe
+URY,Uruguay,-32.961127,-55.966942,South America
+USA,United States of America,39.538479,-97.482602,North America
+UZB,Uzbekistan,41.693603,64.005429,Asia
+VAT,Vatican,41.903323,12.453418,Europe
+VCT,Saint Vincent and the Grenadines,13.0879,-61.3359,North America
+VEN,Venezuela,7.182476,-64.599381,South America
+VGB,British Virgin Islands,18.426606,-64.63661,North America
+VIR,United States Virgin Islands,17.746706,-64.779172,North America
+VNM,Vietnam,21.715416,105.387292,Asia
+VUT,Vanuatu,-15.37153,166.908762,Oceania
+WLF,Wallis and Futuna,-14.286415,-178.137436,Oceania
+WSM,Samoa,-13.639139,-172.438241,Oceania
+YEM,Yemen,15.328226,45.874383,Asia
+ZAF,South Africa,-29.708776,23.665734,Africa
+ZMB,Zambia,-14.660804,26.395298,Africa
+ZWE,Zimbabwe,-18.91164,29.925444,Africa

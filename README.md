@@ -52,13 +52,13 @@ The two CSVs must remain in `data/` with their supplied names.
 
 ## Project files
 
-- `app.py` — Streamlit storytelling dashboard and six interactive views.
-- `data_prep.py` — reusable loading, conversion, validation, filtering, and ranking.
+- `app.py` — Streamlit storytelling dashboard and ten interactive views.
+- `data_prep.py` — reusable data loading, validation, geography and view calculations.
 - `tests.py` — automated tests using the real CSVs and targeted boundary cases.
 - `.streamlit/config.toml` — light burgundy/ivory application theme, independent of the operating system's dark-mode preference.
 - `data/` — the original downloaded CSVs; the app does not modify them.
 - `report/` — project methodology, evaluation, sources, presentation plan, and report.
-- `screenshots/` — reserved for genuine screenshots captured from the running app.
+- `screenshots/` — full-resolution screenshots of the homepage, all ten views, and report evidence; see `screenshots/README.md`.
 
 ## Data and decisions
 
@@ -66,31 +66,42 @@ The two CSVs must remain in `data/` with their supplied names.
 - Supporting field definitions: [Our World in Data energy documentation](https://github.com/owid/energy-data) and [codebook](https://github.com/owid/energy-data/blob/master/owid-energy-codebook.csv).
 - Renewable electricity share is measured as a percent of total electricity generated; generation fields are TWh.
 - GDP is documented as 2011 international dollars in the matching OWID codebook.
+- The animated race ranks renewable-electricity share, not generation, and includes
+  only countries with an observed value in every year of the selected interval.
+- The technology fingerprint can show TWh or technology generation as a percentage
+  of the source's total renewable generation. Missing component values remain missing.
+- The transition-gap view combines a country-level share distribution, an observed/
+  missing country-year matrix, and the separate source-reported regional series.
 - Three duplicate column pairs were checked cell by cell and found identical. The loader only removes the repeated copies after checking equality.
 - Blank values remain missing. No zeros are inserted, no values are interpolated, and no rows are deleted merely for missing unrelated fields.
 - The regional data is not merged with country data. Regional labels can overlap and the file has no ISO country codes.
 - Recent observations are uneven. The dashboard exposes selected-year coverage and warns that 2025 is sparse.
-- The page uses a burgundy-and-ivory editorial design, a shared country exploration bar, six linked chapter anchors, and a dark timeline view. The shared country feeds the share-trend and technology views; chapter-specific filters remain independent.
+- The page uses a burgundy-and-ivory editorial design, a shared country exploration bar, ten linked chapter anchors, and a dark timeline view. The shared country feeds the share-trend and technology views; chapter-specific filters remain independent.
+- The interactive 3D globe uses Natural Earth 1:50m country label points. It matches
+  209 of 220 dataset ISO-3 entities; unmatched entities are omitted rather than assigned
+  invented coordinates. Label points are representative map locations, not centroids.
 
 See [methodology and workflow](report/methodology_and_workflow.md),
 [evaluation and verification](report/evaluation_and_verification.md),
 [references and data sources](report/references_and_data_sources.md), and the
 [midterm report](report/midterm_report.md).
 
-## Screenshot checklist
+## Screenshots
 
-Capture screenshots from the actual running dashboard after choosing representative
-settings. Do not use mockups. Save one image for each required visualization:
+The `screenshots/` folder contains genuine 1920 x 1080 captures from the running
+application with representative data visible. `homepage.png` is the landing-page
+capture; `view1.png` through `view10.png` show each visualization. Additional
+evidence captures and their descriptions are listed in `screenshots/README.md`.
 
-- [ ] `screenshots/01-world-map.png` — show map year and visible coverage note.
-- [ ] `screenshots/02-share-over-time.png` — show selected countries and animation controls.
-- [ ] `screenshots/03-technology-comparison.png` — show technologies and TWh axis.
-- [ ] `screenshots/04-gdp-share.png` — show selected year and complete-case count.
-- [ ] `screenshots/05-country-rankings.png` — show year, direction, and valid count.
-- [ ] `screenshots/06-transition-comparison.png` — show at least two selected countries.
+## Deploy on Streamlit Community Cloud
 
-In VS Code, run the app, scroll each view into position, and use Windows Snipping Tool
-or `Win+Shift+S`. These screenshot files are not included until you capture them.
+1. Push this repository to GitHub.
+2. In Streamlit Community Cloud, create an app from the repository's `main` branch.
+3. Set the app entry point to `app.py`. The dependencies are declared in
+   `requirements.txt`; the local CSV files and map-coordinate data are committed
+   under `data/`.
+4. Deploy and verify the resulting public URL, including the map, charts, and
+   interactive controls.
 
 ## AI-use disclosure
 

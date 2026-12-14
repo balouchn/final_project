@@ -28,6 +28,11 @@
 6. Plotly. **Plotly Python documentation**. https://plotly.com/python/ (Accessed
    2026-10-23). Used as documentation for interactive charts and animation controls.
 
+7. Natural Earth. **Admin 0 – Countries, 1:50m Cultural Vectors**.
+   https://www.naturalearthdata.com/downloads/50m-cultural-vectors/50m-admin-0-countries-2/
+   Public-domain country label-point and continent reference used for the interactive
+   globe. The project keeps representative label points, not polygon boundaries.
+
 ## Citation and version caveat
 
 Credit both the Kaggle dataset and its upstream data providers in presentations or

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import math
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -13,6 +14,15 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parent
 COUNTRY_CSV = ROOT / "data" / "renewable_energy_by_country.csv"
 REGION_CSV = ROOT / "data" / "renewable_energy_by_region.csv"
+COORDINATES_CSV = ROOT / "data" / "country_coordinates.csv"
+WORLD_REGIONS = (
+    "Africa",
+    "Asia",
+    "Europe",
+    "North America",
+    "South America",
+    "Oceania",
+)
 
 NUMERIC_COLUMNS = (
     "year",
@@ -231,3 +241,144 @@ def format_percentage(value: float | int | None) -> str:
     if value is None or pd.isna(value):
         return "Not available"
     return f"{value:.1f}%"
+
+
+def load_country_coordinates(path: str | Path = COORDINATES_CSV) -> pd.DataFrame:
+    """Load and validate Natural Earth country label coordinates."""
+    path = Path(path)
+    if not path.is_file():
+        raise FileNotFoundError(f"Country coordinate reference was not found: {path}")
+
+    frame = pd.read_csv(
+        path,
+        dtype={
+            "iso_code": "string",
+            "country": "string",
+            "region": "string",
+        },
+    )
+    required = {"iso_code", "country", "latitude", "longitude", "region"}
+    missing = required.difference(frame.columns)
+    if missing:
+        raise ValueError(f"Coordinate reference is missing columns: {sorted(missing)}")
+    if frame.empty:
+        raise ValueError("Country coordinate reference contains no records.")
+
+    for column in ("latitude", "longitude"):
+        frame[column] = pd.to_numeric(frame[column], errors="coerce")
+    if frame["iso_code"].isna().any() or not frame["iso_code"].str.fullmatch(
+        r"[A-Z]{3}", na=False
+    ).all():
+        raise ValueError("Coordinate reference contains an invalid ISO-3 code.")
+    if frame["iso_code"].duplicated().any():
+        raise ValueError("Coordinate reference contains duplicate ISO-3 codes.")
+    if frame[["latitude", "longitude"]].isna().any().any():
+        raise ValueError("Coordinate reference contains missing coordinates.")
+    if not frame["latitude"].between(-90, 90).all():
+        raise ValueError("Coordinate latitude must be between -90 and 90 degrees.")
+    if not frame["longitude"].between(-180, 180).all():
+        raise ValueError("Coordinate longitude must be between -180 and 180 degrees.")
+    if not frame["region"].isin(WORLD_REGIONS).all():
+        raise ValueError("Coordinate reference contains an unsupported region.")
+    return frame
+
+
+def spherical_coordinates(
+    latitude: float, longitude: float, *, radius: float = 1.0
+) -> tuple[float, float, float]:
+    """Convert geographic latitude/longitude into 3D Cartesian coordinates."""
+    if not math.isfinite(latitude) or not -90 <= latitude <= 90:
+        raise ValueError("Latitude must be finite and between -90 and 90 degrees.")
+    if not math.isfinite(longitude) or not -180 <= longitude <= 180:
+        raise ValueError("Longitude must be finite and between -180 and 180 degrees.")
+    if not math.isfinite(radius) or radius <= 0:
+        raise ValueError("Sphere radius must be a positive finite number.")
+
+    latitude_radians = math.radians(latitude)
+    longitude_radians = math.radians(longitude)
+    return (
+        radius * math.cos(latitude_radians) * math.cos(longitude_radians),
+        radius * math.cos(latitude_radians) * math.sin(longitude_radians),
+        radius * math.sin(latitude_radians),
+    )
+
+
+def complete_share_cohort(
+    frame: pd.DataFrame, start_year: int, end_year: int
+) -> pd.DataFrame:
+    """Return countries with observed electricity share in every selected year."""
+    if start_year > end_year:
+        raise ValueError("The start year must not be later than the end year.")
+
+    observed = filter_observations(
+        frame,
+        year_range=(start_year, end_year),
+        value_column="renewables_share_elec",
+    )
+    if observed.duplicated(["country", "year"]).any():
+        raise ValueError("Share data contains duplicate country-year observations.")
+
+    expected_year_count = end_year - start_year + 1
+    complete_countries = observed.groupby("country")["year"].nunique()
+    complete_countries = complete_countries[
+        complete_countries == expected_year_count
+    ].index
+    return observed.loc[observed["country"].isin(complete_countries)].sort_values(
+        ["year", "country"], kind="stable"
+    )
+
+
+def technology_fingerprint(
+    frame: pd.DataFrame, year: int, *, as_percentage: bool = False
+) -> pd.DataFrame:
+    """Return country technology values, optionally as shares of total generation."""
+    columns = list(TECHNOLOGY_COLUMNS.values())
+    required = {"country", "year", "renewables_electricity", *columns}
+    missing = required.difference(frame.columns)
+    if missing:
+        raise KeyError(f"Required columns are missing: {sorted(missing)}")
+
+    metadata = [column for column in ("iso_code", "region") if column in frame]
+    result = frame.loc[
+        frame["year"] == year,
+        ["country", "year", "renewables_electricity", *metadata, *columns],
+    ].copy()
+    if result.duplicated(["country", "year"]).any():
+        raise ValueError(f"Technology data contains duplicate country-year rows for {year}.")
+
+    if as_percentage:
+        total_generation = result["renewables_electricity"].where(
+            result["renewables_electricity"] > 0
+        )
+        result[columns] = result[columns].div(total_generation, axis="index") * 100
+    return result[["country", "year", *metadata, *columns]]
+
+
+def country_year_coverage(
+    frame: pd.DataFrame,
+    countries: list[str],
+    start_year: int,
+    end_year: int,
+    *,
+    value_column: str = "renewables_share_elec",
+) -> pd.DataFrame:
+    """Return a country-by-year 1/0 observed-value matrix without imputing values."""
+    if start_year > end_year:
+        raise ValueError("The start year must not be later than the end year.")
+    if value_column not in frame.columns:
+        raise KeyError(f"Unknown value column: {value_column}")
+    if frame.duplicated(["country", "year"]).any():
+        raise ValueError("Coverage data contains duplicate country-year observations.")
+
+    years = list(range(start_year, end_year + 1))
+    if not countries:
+        return pd.DataFrame(index=[], columns=years, dtype=int)
+    matrix = (
+        frame.loc[
+            frame["country"].isin(countries),
+            ["country", "year", value_column],
+        ]
+        .pivot(index="country", columns="year", values=value_column)
+        .reindex(index=countries, columns=years)
+    )
+    return matrix.notna().astype(int)

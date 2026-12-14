@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
@@ -9,13 +11,20 @@ import streamlit as st
 
 from data_prep import (
     COUNTRY_CSV,
+    COORDINATES_CSV,
     REGION_CSV,
     TECHNOLOGY_COLUMNS,
+    WORLD_REGIONS,
     available_years,
+    complete_share_cohort,
+    country_year_coverage,
     filter_observations,
     gdp_share_complete_cases,
+    load_country_coordinates,
     load_datasets,
     rank_countries,
+    spherical_coordinates,
+    technology_fingerprint,
 )
 
 
@@ -42,6 +51,22 @@ COUNTRY_PALETTE = [
     "#9A6D43",
     "#58656D",
 ]
+REGION_COLORS = {
+    "Africa": "#C66C86",
+    "Asia": "#D08A28",
+    "Europe": "#78618C",
+    "North America": "#426A80",
+    "South America": "#64806A",
+    "Oceania": "#9A6D43",
+}
+EMBER_REGION_LABELS = {
+    "Africa (Ember)": "Africa",
+    "Asia (Ember)": "Asia",
+    "Europe (Ember)": "Europe",
+    "North America (Ember)": "North America",
+    "Latin America and Caribbean (Ember)": "Latin America & Caribbean",
+    "Oceania (Ember)": "Oceania",
+}
 TIMELINE_PALETTE = [
     "#FF9EAA",
     "#75C7E8",
@@ -58,6 +83,11 @@ PLOT_CONFIG = {"displaylogo": False, "responsive": True}
 @st.cache_data(show_spinner="Loading and checking the local CSV files…")
 def load_data():
     return load_datasets(COUNTRY_CSV, REGION_CSV)
+
+
+@st.cache_data(show_spinner=False)
+def load_geography():
+    return load_country_coordinates(COORDINATES_CSV)
 
 
 def safe_plot(
@@ -151,6 +181,374 @@ def line_chart(
     safe_plot(fig, key=key)
 
 
+def globe_point_trace(frame: pd.DataFrame) -> go.Scatter3d:
+    observed = frame.dropna(subset=["renewables_share_elec"]).copy()
+    coordinates = [
+        spherical_coordinates(row.latitude, row.longitude, radius=1.025)
+        for row in observed.itertuples()
+    ]
+    max_generation = observed["renewables_electricity"].max()
+    marker_sizes = []
+    hover_data = []
+    for row in observed.itertuples():
+        generation = row.renewables_electricity
+        marker_sizes.append(
+            5.0
+            if pd.isna(generation) or pd.isna(max_generation) or max_generation <= 0
+            else 5.0 + 12.0 * math.sqrt(generation / max_generation)
+        )
+        hover_data.append(
+            [
+                row.country,
+                int(row.year),
+                f"{row.renewables_share_elec:.1f}%",
+                "Not reported"
+                if pd.isna(generation)
+                else f"{generation:,.2f} TWh",
+                "Not reported"
+                if pd.isna(row.hydro_electricity)
+                else f"{row.hydro_electricity:,.2f} TWh",
+                "Not reported"
+                if pd.isna(row.wind_electricity)
+                else f"{row.wind_electricity:,.2f} TWh",
+                "Not reported"
+                if pd.isna(row.solar_electricity)
+                else f"{row.solar_electricity:,.2f} TWh",
+                "Not reported"
+                if pd.isna(row.other_renewable_electricity)
+                else f"{row.other_renewable_electricity:,.2f} TWh",
+            ]
+        )
+
+    return go.Scatter3d(
+        x=[point[0] for point in coordinates],
+        y=[point[1] for point in coordinates],
+        z=[point[2] for point in coordinates],
+        mode="markers",
+        marker=dict(
+            size=marker_sizes,
+            color=observed["renewables_share_elec"].tolist(),
+            cmin=0,
+            cmax=100,
+            colorscale=[
+                [0, "#F2DDE3"],
+                [0.5, "#C66C86"],
+                [1, "#65051F"],
+            ],
+            colorbar=dict(title="Renewables (%)"),
+            line=dict(color="#FFF7F2", width=0.5),
+            opacity=0.95,
+        ),
+        customdata=hover_data,
+        hovertemplate=(
+            "<b>%{customdata[0]}</b><br>Year: %{customdata[1]}"
+            "<br>Renewable share: %{customdata[2]}"
+            "<br>Total renewable generation: %{customdata[3]}"
+            "<br>Hydro: %{customdata[4]}<br>Wind: %{customdata[5]}"
+            "<br>Solar: %{customdata[6]}<br>Other renewables: %{customdata[7]}"
+            "<extra></extra>"
+        ),
+        showlegend=False,
+    )
+
+
+def globe_surface_traces() -> list[go.BaseTraceType]:
+    latitudes = list(range(-90, 91, 5))
+    longitudes = list(range(-180, 181, 5))
+    sphere_x = []
+    sphere_y = []
+    sphere_z = []
+    for latitude in latitudes:
+        row_x = []
+        row_y = []
+        row_z = []
+        for longitude in longitudes:
+            x, y, z = spherical_coordinates(latitude, longitude)
+            row_x.append(x)
+            row_y.append(y)
+            row_z.append(z)
+        sphere_x.append(row_x)
+        sphere_y.append(row_y)
+        sphere_z.append(row_z)
+
+    traces: list[go.BaseTraceType] = [
+        go.Surface(
+            x=sphere_x,
+            y=sphere_y,
+            z=sphere_z,
+            surfacecolor=sphere_z,
+            colorscale=[[0, "#15384B"], [0.5, "#2B6077"], [1, "#15384B"]],
+            showscale=False,
+            hoverinfo="skip",
+            opacity=0.96,
+            lighting=dict(ambient=0.7, diffuse=0.8, roughness=0.9, specular=0.1),
+        )
+    ]
+    for latitude in (-60, -30, 0, 30, 60):
+        points = [
+            spherical_coordinates(latitude, longitude, radius=1.003)
+            for longitude in range(-180, 181, 3)
+        ]
+        traces.append(
+            go.Scatter3d(
+                x=[point[0] for point in points],
+                y=[point[1] for point in points],
+                z=[point[2] for point in points],
+                mode="lines",
+                line=dict(color="rgba(238,225,222,0.28)", width=1),
+                hoverinfo="skip",
+                showlegend=False,
+            )
+        )
+    for longitude in range(-150, 180, 30):
+        points = [
+            spherical_coordinates(latitude, longitude, radius=1.003)
+            for latitude in range(-90, 91, 3)
+        ]
+        traces.append(
+            go.Scatter3d(
+                x=[point[0] for point in points],
+                y=[point[1] for point in points],
+                z=[point[2] for point in points],
+                mode="lines",
+                line=dict(color="rgba(238,225,222,0.22)", width=1),
+                hoverinfo="skip",
+                showlegend=False,
+            )
+        )
+    return traces
+
+
+def globe_figure(
+    observations: pd.DataFrame, years: list[int], selected_year: int
+) -> go.Figure:
+    static_traces = globe_surface_traces()
+    selected_points = observations.loc[observations["year"] == selected_year]
+    point_trace_index = len(static_traces)
+    figure = go.Figure(data=[*static_traces, globe_point_trace(selected_points)])
+    figure.frames = [
+        go.Frame(
+            name=str(year),
+            data=[
+                globe_point_trace(
+                    observations.loc[observations["year"] == year]
+                )
+            ],
+            traces=[point_trace_index],
+        )
+        for year in years
+    ]
+    slider_steps = [
+        dict(
+            method="animate",
+            label=str(year),
+            args=[
+                [str(year)],
+                {
+                    "mode": "immediate",
+                    "frame": {"duration": 0, "redraw": True},
+                    "transition": {"duration": 0},
+                },
+            ],
+        )
+        for year in years
+    ]
+    figure.update_layout(
+        title="The Living Planet · renewable electricity by country",
+        margin=dict(l=0, r=0, t=55, b=20),
+        showlegend=False,
+        scene=dict(
+            bgcolor="#FCF8F5",
+            xaxis=dict(visible=False),
+            yaxis=dict(visible=False),
+            zaxis=dict(visible=False),
+            aspectmode="cube",
+            camera=dict(eye=dict(x=1.65, y=1.25, z=1.25)),
+        ),
+        updatemenus=[
+            dict(
+                type="buttons",
+                direction="left",
+                x=0.03,
+                y=0.02,
+                showactive=False,
+                buttons=[
+                    dict(
+                        label="Play",
+                        method="animate",
+                        args=[
+                            None,
+                            {
+                                "fromcurrent": True,
+                                "frame": {"duration": 550, "redraw": True},
+                                "transition": {"duration": 250},
+                            },
+                        ],
+                    ),
+                    dict(
+                        label="Pause",
+                        method="animate",
+                        args=[
+                            [None],
+                            {
+                                "mode": "immediate",
+                                "frame": {"duration": 0, "redraw": False},
+                                "transition": {"duration": 0},
+                            },
+                        ],
+                    ),
+                ],
+            )
+        ],
+        sliders=[
+            dict(
+                active=years.index(selected_year),
+                currentvalue=dict(prefix="Year: "),
+                pad=dict(t=35),
+                steps=slider_steps,
+            )
+        ],
+        uirevision="living-planet",
+    )
+    return figure
+
+
+def bar_race_figure(
+    cohort: pd.DataFrame,
+    start_year: int,
+    end_year: int,
+    top_n: int,
+    highlighted_country: str,
+) -> go.Figure:
+    years = list(range(start_year, end_year + 1))
+
+    def ranked_year(year: int) -> pd.DataFrame:
+        return (
+            cohort.loc[cohort["year"] == year]
+            .sort_values(
+                ["renewables_share_elec", "country"],
+                ascending=[False, True],
+                kind="stable",
+            )
+            .head(top_n)
+            .assign(rank=lambda result: range(1, len(result) + 1))
+        )
+
+    def trace_for_year(year: int) -> go.Bar:
+        ranked = ranked_year(year)
+        return go.Bar(
+            x=ranked["renewables_share_elec"].tolist(),
+            y=ranked["country"].tolist(),
+            orientation="h",
+            text=[f"{value:.1f}%" for value in ranked["renewables_share_elec"]],
+            textposition="outside",
+            cliponaxis=False,
+            marker_color=[
+                "#D08A28" if country == highlighted_country else "#65051F"
+                for country in ranked["country"]
+            ],
+            customdata=[[int(year), int(rank)] for rank in ranked["rank"]],
+            hovertemplate=(
+                "<b>%{y}</b><br>Year: %{customdata[0]}"
+                "<br>Renewable share: %{x:.2f}%"
+                "<br>Rank: %{customdata[1]}<extra></extra>"
+            ),
+        )
+
+    first_ranked = ranked_year(start_year)
+    figure = go.Figure(data=[trace_for_year(start_year)])
+    figure.frames = [
+        go.Frame(
+            name=str(year),
+            data=[trace_for_year(year)],
+            layout=go.Layout(
+                yaxis=dict(
+                    categoryorder="array",
+                    categoryarray=ranked_year(year)["country"].tolist(),
+                    autorange="reversed",
+                )
+            ),
+        )
+        for year in years
+    ]
+    figure.update_layout(
+        title=f"Top {top_n} renewable-electricity shares · balanced country cohort",
+        xaxis=dict(
+            title="Renewable share of electricity generation (%)",
+            range=[0, 100],
+            ticksuffix="%",
+            gridcolor="#E9E0E2",
+        ),
+        yaxis=dict(
+            title="",
+            categoryorder="array",
+            categoryarray=first_ranked["country"].tolist(),
+            autorange="reversed",
+            gridcolor="#FFFFFF",
+        ),
+        margin=dict(l=135, r=55, t=68, b=55),
+        transition=dict(duration=250),
+        updatemenus=[
+            dict(
+                type="buttons",
+                direction="left",
+                x=0.01,
+                y=-0.14,
+                showactive=False,
+                buttons=[
+                    dict(
+                        label="Play",
+                        method="animate",
+                        args=[
+                            None,
+                            {
+                                "fromcurrent": True,
+                                "frame": {"duration": 550, "redraw": True},
+                                "transition": {"duration": 250},
+                            },
+                        ],
+                    ),
+                    dict(
+                        label="Pause",
+                        method="animate",
+                        args=[
+                            [None],
+                            {
+                                "mode": "immediate",
+                                "frame": {"duration": 0, "redraw": False},
+                                "transition": {"duration": 0},
+                            },
+                        ],
+                    ),
+                ],
+            )
+        ],
+        sliders=[
+            dict(
+                active=0,
+                currentvalue=dict(prefix="Year: "),
+                pad=dict(t=30),
+                steps=[
+                    dict(
+                        label=str(year),
+                        method="animate",
+                        args=[
+                            [str(year)],
+                            {
+                                "mode": "immediate",
+                                "frame": {"duration": 0, "redraw": True},
+                                "transition": {"duration": 0},
+                            },
+                        ],
+                    )
+                    for year in years
+                ],
+            )
+        ],
+    )
+    return figure
+
+
 try:
     bundle = load_data()
 except (OSError, ValueError, KeyError) as exc:
@@ -161,12 +559,31 @@ except (OSError, ValueError, KeyError) as exc:
     )
     st.stop()
 
+try:
+    coordinates = load_geography()
+except (OSError, ValueError, KeyError) as exc:
+    st.error(f"Could not load or validate the country coordinate reference: {exc}")
+    st.info("Check that data/country_coordinates.csv is present and unchanged.")
+    st.stop()
+
 data = bundle.country
 region = bundle.region
 share_years = available_years(data, "renewables_share_elec")
 generation_years = available_years(data, "renewables_electricity")
 gdp_years = sorted(set(available_years(data, "gdp")) & set(share_years))
 countries = sorted(data["country"].dropna().unique().tolist())
+country_geo = data.merge(
+    coordinates[["iso_code", "latitude", "longitude", "region"]],
+    on="iso_code",
+    how="inner",
+    validate="many_to_one",
+)
+country_entities = data[["country", "iso_code"]].drop_duplicates().dropna(
+    subset=["iso_code"]
+)
+unmatched_geo_countries = country_entities.loc[
+    ~country_entities["iso_code"].isin(coordinates["iso_code"]), "country"
+].nunique()
 country_labels = data[["country", "iso_code"]].drop_duplicates("country")
 map_countries = country_labels.dropna(subset=["iso_code"])
 map_countries = map_countries[
@@ -438,7 +855,11 @@ st.markdown(
     body:has(#energy-mix:target) .story-nav a[href="#energy-mix"],
     body:has(#gdp:target) .story-nav a[href="#gdp"],
     body:has(#rankings:target) .story-nav a[href="#rankings"],
-    body:has(#comparisons:target) .story-nav a[href="#comparisons"] {
+    body:has(#comparisons:target) .story-nav a[href="#comparisons"],
+    body:has(#living-planet:target) .story-nav a[href="#living-planet"],
+    body:has(#energy-race:target) .story-nav a[href="#energy-race"],
+    body:has(#fingerprint:target) .story-nav a[href="#fingerprint"],
+    body:has(#transition-gap:target) .story-nav a[href="#transition-gap"] {
         background: var(--wine);
         color: #FFFFFF !important;
     }
@@ -810,6 +1231,10 @@ st.markdown(
       <a href="#gdp"><span>04</span> &nbsp;Wealth & electricity</a>
       <a href="#rankings"><span>05</span> &nbsp;Who leads?</a>
       <a href="#comparisons"><span>06</span> &nbsp;Different paths</a>
+      <a href="#living-planet"><span>07</span> &nbsp;Living Planet</a>
+      <a href="#energy-race"><span>08</span> &nbsp;Energy Race</a>
+      <a href="#fingerprint"><span>09</span> &nbsp;Fingerprint</a>
+      <a href="#transition-gap"><span>10</span> &nbsp;Transition Gap</a>
     </nav>
     """,
     unsafe_allow_html=True,
@@ -1479,6 +1904,583 @@ else:
             "Series share a common TWh scale. Blanks are gaps; countries and "
             "technologies with sparse records may have shorter lines."
         )
+
+add_anchor("living-planet")
+st.markdown('<div class="section-kicker">07 — The living planet</div>', unsafe_allow_html=True)
+st.header("A living planet of renewable electricity")
+st.markdown(
+    '<div class="section-intro">Rotate the globe to explore observed country shares. '
+    'Marker size represents renewable generation; color represents renewable share.</div>',
+    unsafe_allow_html=True,
+)
+globe_region = st.selectbox(
+    "Globe region",
+    ["All regions", *WORLD_REGIONS],
+    key="globe_region",
+)
+globe_year = st.select_slider(
+    "Year for the globe and country details",
+    options=share_years,
+    value=2022 if 2022 in share_years else share_years[-1],
+    key="globe_year",
+)
+if globe_region == "All regions":
+    globe_geography = country_geo
+else:
+    globe_geography = country_geo.loc[country_geo["region"] == globe_region]
+globe_country_options = sorted(globe_geography["country"].dropna().unique())
+if globe_country_options:
+    if st.session_state.get("globe_country") not in globe_country_options:
+        st.session_state["globe_country"] = (
+            focus_country
+            if focus_country in globe_country_options
+            else globe_country_options[0]
+        )
+    globe_observations = globe_geography.dropna(
+        subset=["renewables_share_elec"]
+    )
+    globe_chart = globe_figure(
+        globe_observations,
+        [int(year) for year in share_years],
+        int(globe_year),
+    )
+    safe_plot(
+        globe_chart,
+        key="living_planet_globe",
+        height=650,
+        margin=dict(l=0, r=0, t=55, b=20),
+    )
+    st.caption(
+        "Drag to rotate and use the mouse wheel to zoom. The chart slider and Play/"
+        "Pause controls animate available years. Markers use Natural Earth country "
+        "label points; size scales with TWh. Unmatched ISO-3 entities are omitted."
+    )
+    globe_country = st.selectbox(
+        "Country details",
+        globe_country_options,
+        key="globe_country",
+    )
+    st.markdown(f"#### {globe_country} · {int(globe_year)}")
+    selected_globe_row = globe_geography.loc[
+        (globe_geography["country"] == globe_country)
+        & (globe_geography["year"] == globe_year)
+    ]
+    if selected_globe_row.empty:
+        selected_globe_record = None
+        st.info("No country-year record is available for this selection.")
+    else:
+        selected_globe_record = selected_globe_row.iloc[0]
+    detail_columns = st.columns(6)
+    detail_measures = [
+        ("Renewables", "renewables_share_elec", "%"),
+        ("Renewable generation", "renewables_electricity", "TWh"),
+        ("Hydropower", "hydro_electricity", "TWh"),
+        ("Wind", "wind_electricity", "TWh"),
+        ("Solar", "solar_electricity", "TWh"),
+        ("Other renewables", "other_renewable_electricity", "TWh"),
+    ]
+    for column, (label, field, unit) in zip(detail_columns, detail_measures):
+        value = None if selected_globe_record is None else selected_globe_record[field]
+        if pd.isna(value):
+            display_value = "Not reported"
+        elif unit == "%":
+            display_value = f"{value:.1f}%"
+        else:
+            display_value = f"{value:,.2f} TWh"
+        column.metric(label, display_value)
+    st.caption(
+        f"Matched {country_geo['iso_code'].nunique()} of "
+        f"{country_entities['iso_code'].nunique()} country ISO-3 codes; "
+        f"{unmatched_geo_countries} entities have no reliable Natural Earth label point."
+    )
+else:
+    st.info(f"No countries with coordinates are available for {globe_region}.")
+
+add_anchor("energy-race")
+st.markdown('<div class="section-kicker">08 — The renewable energy race</div>', unsafe_allow_html=True)
+st.header("The renewable energy race")
+st.markdown(
+    '<div class="section-intro">Watch renewable electricity shares change over '
+    'time. Only countries observed in every selected year are ranked.</div>',
+    unsafe_allow_html=True,
+)
+race_start_default = max(min(share_years), 2000)
+race_end_default = min(max(share_years), 2022)
+if race_start_default >= race_end_default:
+    race_start_default, race_end_default = min(share_years), max(share_years)
+race_range = st.slider(
+    "Race start and end years",
+    min_value=min(share_years),
+    max_value=max(share_years),
+    value=(race_start_default, race_end_default),
+    key="race_range",
+)
+race_top_n = st.radio(
+    "Countries in the race",
+    [5, 10, 15],
+    index=1,
+    horizontal=True,
+    key="race_top_n",
+)
+if race_range[0] >= race_range[1]:
+    st.info("Choose at least two years to animate change over time.")
+else:
+    race_cohort = complete_share_cohort(data, race_range[0], race_range[1])
+    if race_cohort.empty:
+        st.warning(
+            "No countries have renewable-share observations in every selected year. "
+            "Choose a shorter interval."
+        )
+    else:
+        race_country_options = sorted(race_cohort["country"].unique().tolist())
+        if st.session_state.get("race_highlight") not in race_country_options:
+            st.session_state["race_highlight"] = (
+                focus_country
+                if focus_country in race_country_options
+                else race_country_options[0]
+            )
+        race_highlight = st.selectbox(
+            "Country to highlight",
+            race_country_options,
+            key="race_highlight",
+        )
+        race_chart = bar_race_figure(
+            race_cohort,
+            race_range[0],
+            race_range[1],
+            race_top_n,
+            race_highlight,
+        )
+        safe_plot(
+            race_chart,
+            key="renewable_energy_race",
+            height=560,
+            margin=dict(l=135, r=65, t=68, b=70),
+        )
+        start_ranking = (
+            race_cohort.loc[race_cohort["year"] == race_range[0]]
+            .sort_values(
+                ["renewables_share_elec", "country"],
+                ascending=[False, True],
+                kind="stable",
+            )
+            .head(race_top_n)
+        )
+        end_ranking = (
+            race_cohort.loc[race_cohort["year"] == race_range[1]]
+            .sort_values(
+                ["renewables_share_elec", "country"],
+                ascending=[False, True],
+                kind="stable",
+            )
+            .head(race_top_n)
+        )
+        changes = race_cohort.pivot(
+            index="country",
+            columns="year",
+            values="renewables_share_elec",
+        )
+        percentage_point_changes = changes[race_range[1]] - changes[race_range[0]]
+        largest_improver = percentage_point_changes.idxmax()
+        largest_change = percentage_point_changes.loc[largest_improver]
+        result_cols = st.columns(3)
+        result_cols[0].metric(
+            "Balanced countries",
+            f"{race_cohort['country'].nunique():,}",
+            help="Each country has an observed share in every year of the selected interval.",
+        )
+        result_cols[1].metric(
+            "Largest share increase",
+            largest_improver,
+            f"+{largest_change:.1f} percentage points",
+        )
+        entered = sorted(set(end_ranking["country"]) - set(start_ranking["country"]))
+        left = sorted(set(start_ranking["country"]) - set(end_ranking["country"]))
+        result_cols[2].metric(
+            f"Top {race_top_n} changes",
+            f"{len(entered)} entered · {len(left)} left",
+        )
+        st.caption(
+            "The race uses renewable electricity share (%), not generation (TWh). "
+            "A balanced country cohort is required so missing observations never "
+            "become zero or create artificial rank changes."
+        )
+        st.caption(
+            "Entered the top group: "
+            + (", ".join(entered) if entered else "none")
+            + " · left the top group: "
+            + (", ".join(left) if left else "none")
+        )
+
+add_anchor("fingerprint")
+st.markdown('<div class="section-kicker">09 — The renewable energy fingerprint</div>', unsafe_allow_html=True)
+st.header("The renewable energy fingerprint")
+st.markdown(
+    '<div class="section-intro">Compare which renewable technologies contribute to '
+    'electricity generation in each country.</div>',
+    unsafe_allow_html=True,
+)
+fingerprint_controls = st.columns([0.75, 1.1, 1.1, 1.5])
+fingerprint_year = fingerprint_controls[0].select_slider(
+    "Fingerprint year",
+    options=generation_years,
+    value=2022 if 2022 in generation_years else generation_years[-1],
+    key="fingerprint_year",
+)
+fingerprint_region = fingerprint_controls[1].selectbox(
+    "Region",
+    ["All regions", *WORLD_REGIONS],
+    key="fingerprint_region",
+)
+fingerprint_sort_options = {
+    "Country name": None,
+    "Solar generation": "solar_electricity",
+    "Wind generation": "wind_electricity",
+    "Hydropower generation": "hydro_electricity",
+}
+fingerprint_sort = fingerprint_controls[2].selectbox(
+    "Sort countries by",
+    list(fingerprint_sort_options),
+    key="fingerprint_sort",
+)
+fingerprint_mode = fingerprint_controls[3].radio(
+    "Cell values",
+    [
+        "Absolute generation (TWh)",
+        "Composition (% of total renewable generation)",
+    ],
+    horizontal=False,
+    key="fingerprint_mode",
+)
+fingerprint_search = st.text_input(
+    "Search countries",
+    placeholder="Type a country name",
+    key="fingerprint_search",
+)
+fingerprint_raw = technology_fingerprint(country_geo, int(fingerprint_year))
+fingerprint_display = technology_fingerprint(
+    country_geo,
+    int(fingerprint_year),
+    as_percentage=fingerprint_mode.startswith("Composition"),
+)
+if fingerprint_region != "All regions":
+    fingerprint_raw = fingerprint_raw.loc[
+        fingerprint_raw["region"] == fingerprint_region
+    ]
+    fingerprint_display = fingerprint_display.loc[
+        fingerprint_display["region"] == fingerprint_region
+    ]
+if fingerprint_search:
+    country_matches = fingerprint_raw["country"].str.contains(
+        fingerprint_search, case=False, regex=False, na=False
+    )
+    matching_names = set(fingerprint_raw.loc[country_matches, "country"])
+    fingerprint_raw = fingerprint_raw.loc[country_matches]
+    fingerprint_display = fingerprint_display.loc[
+        fingerprint_display["country"].isin(matching_names)
+    ]
+if fingerprint_raw.empty:
+    st.info("No mapped country records match these fingerprint filters.")
+else:
+    sort_column = fingerprint_sort_options[fingerprint_sort]
+    if sort_column is None:
+        fingerprint_order = sorted(fingerprint_raw["country"].tolist())
+    else:
+        fingerprint_order = fingerprint_raw.sort_values(
+            sort_column,
+            ascending=False,
+            na_position="last",
+            kind="stable",
+        )["country"].tolist()
+    fingerprint_matrix = (
+        fingerprint_display.set_index("country")
+        .loc[fingerprint_order, list(TECHNOLOGY_COLUMNS.values())]
+    )
+    fingerprint_values = fingerprint_matrix.to_numpy().ravel()
+    observed_fingerprint_values = [
+        float(value) for value in fingerprint_values if pd.notna(value)
+    ]
+    max_fingerprint_value = (
+        max(observed_fingerprint_values) if observed_fingerprint_values else 1.0
+    )
+    fingerprint_is_share = fingerprint_mode.startswith("Composition")
+    colorbar_title = "Share (%)" if fingerprint_is_share else "Generation (TWh)"
+    fingerprint_figure = go.Figure(
+        go.Heatmap(
+            z=fingerprint_matrix.to_numpy(),
+            x=list(TECHNOLOGY_COLUMNS),
+            y=fingerprint_order,
+            zmin=0,
+            zmax=100 if fingerprint_is_share else max(1.0, max_fingerprint_value),
+            colorscale=[
+                [0, "#F2E3E7"],
+                [0.35, "#D9A4B1"],
+                [0.7, "#C66C86"],
+                [1, "#65051F"],
+            ],
+            colorbar=dict(title=colorbar_title),
+            hovertemplate=(
+                "Country: %{y}<br>Technology: %{x}"
+                f"<br>Year: {int(fingerprint_year)}"
+                f"<br>{colorbar_title}: %{{z:.2f}}<extra></extra>"
+            ),
+        )
+    )
+    fingerprint_figure.update_layout(
+        title=f"{fingerprint_mode} · {int(fingerprint_year)}",
+        xaxis_title="Renewable electricity technology",
+        yaxis_title="Country",
+    )
+    fingerprint_figure.update_yaxes(autorange="reversed")
+    safe_plot(
+        fingerprint_figure,
+        key="renewable_fingerprint_heatmap",
+        height=max(500, min(900, 24 * len(fingerprint_order) + 100)),
+        margin=dict(l=145, r=35, t=65, b=70),
+    )
+    if st.session_state.get("fingerprint_country") not in fingerprint_order:
+        st.session_state["fingerprint_country"] = (
+            focus_country
+            if focus_country in fingerprint_order
+            else fingerprint_order[0]
+        )
+    fingerprint_country = st.selectbox(
+        "Country detail",
+        fingerprint_order,
+        key="fingerprint_country",
+    )
+    detail_row = fingerprint_display.loc[
+        fingerprint_display["country"] == fingerprint_country
+    ].iloc[0]
+    detail_unit = "%" if fingerprint_is_share else "TWh"
+    detail_table = pd.DataFrame(
+        {
+            "Technology": list(TECHNOLOGY_COLUMNS),
+            f"Value ({detail_unit})": [
+                detail_row[column] for column in TECHNOLOGY_COLUMNS.values()
+            ],
+        }
+    )
+    st.dataframe(detail_table, hide_index=True, width="stretch")
+    st.caption(
+        "Composition is technology generation divided by the same country's total "
+        "renewable electricity generation. A missing or zero denominator yields "
+        "missing cells; an unreported technology is never treated as zero."
+    )
+
+add_anchor("transition-gap")
+st.markdown('<div class="section-kicker">10 — The global transition gap</div>', unsafe_allow_html=True)
+st.header("The global transition gap")
+st.markdown(
+    '<div class="section-intro">Is the transition toward renewable electricity '
+    'progressing at a similar pace across different regions?</div>',
+    unsafe_allow_html=True,
+)
+
+st.subheader("A. Regional distribution")
+gap_controls = st.columns([0.75, 1.5])
+gap_year = gap_controls[0].select_slider(
+    "Distribution year",
+    options=share_years,
+    value=2022 if 2022 in share_years else share_years[-1],
+    key="gap_distribution_year",
+)
+gap_regions = gap_controls[1].multiselect(
+    "Regions in the distribution",
+    list(WORLD_REGIONS),
+    default=list(WORLD_REGIONS),
+    key="gap_distribution_regions",
+)
+gap_distribution = country_geo.loc[
+    (country_geo["year"] == gap_year)
+    & country_geo["renewables_share_elec"].notna()
+    & country_geo["region"].isin(gap_regions)
+]
+if gap_distribution.empty:
+    st.info("No country-level renewable-share observations match these filters.")
+else:
+    gap_box = px.box(
+        gap_distribution,
+        x="region",
+        y="renewables_share_elec",
+        color="region",
+        points="all",
+        hover_name="country",
+        hover_data={"year": True, "renewables_share_elec": ":.2f"},
+        category_orders={"region": list(WORLD_REGIONS)},
+        color_discrete_map=REGION_COLORS,
+        labels={
+            "region": "World region",
+            "renewables_share_elec": "Renewable share (%)",
+        },
+        title=f"Country-level renewable electricity shares · {int(gap_year)}",
+    )
+    gap_box.update_yaxes(range=[0, 100], ticksuffix="%")
+    safe_plot(gap_box, key="transition_gap_distribution", height=510)
+    st.caption(
+        f"{len(gap_distribution):,} observed country values are shown. Each point "
+        "is a country; boxes summarize distributions, not regional averages."
+    )
+
+st.subheader("B. Country-year data coverage")
+coverage_region = st.selectbox(
+    "Coverage region",
+    ["All regions", *WORLD_REGIONS],
+    key="gap_coverage_region",
+)
+if coverage_region == "All regions":
+    coverage_options = countries
+else:
+    coverage_options = sorted(
+        country_geo.loc[country_geo["region"] == coverage_region, "country"]
+        .dropna()
+        .unique()
+        .tolist()
+    )
+coverage_defaults = list(
+    dict.fromkeys(
+        name
+        for name in (
+            focus_country,
+            "Brazil",
+            "China",
+            "Denmark",
+            "India",
+            "Kenya",
+            "United States",
+            "Australia",
+            "France",
+            "Japan",
+            "South Africa",
+            "South Sudan",
+        )
+        if name in coverage_options
+    )
+)
+if not set(st.session_state.get("gap_coverage_countries", [])).issubset(
+    coverage_options
+):
+    st.session_state["gap_coverage_countries"] = coverage_defaults
+coverage_countries = st.multiselect(
+    "Countries in the coverage matrix",
+    coverage_options,
+    default=coverage_defaults,
+    max_selections=30,
+    key="gap_coverage_countries",
+)
+coverage_range = st.slider(
+    "Coverage year range",
+    min_value=min(share_years),
+    max_value=max(share_years),
+    value=(
+        max(min(share_years), 2000),
+        min(max(share_years), 2022),
+    ),
+    key="gap_coverage_range",
+)
+if coverage_countries:
+    coverage_matrix = country_year_coverage(
+        data,
+        coverage_countries,
+        coverage_range[0],
+        coverage_range[1],
+    )
+    coverage_figure = go.Figure(
+        go.Heatmap(
+            z=coverage_matrix.to_numpy(),
+            x=coverage_matrix.columns.tolist(),
+            y=coverage_matrix.index.tolist(),
+            zmin=0,
+            zmax=1,
+            colorscale=[
+                [0, "#E4D9DC"],
+                [0.49, "#E4D9DC"],
+                [0.5, "#E8A6B4"],
+                [1, "#65051F"],
+            ],
+            colorbar=dict(
+                title="Share record",
+                tickmode="array",
+                tickvals=[0, 1],
+                ticktext=["Missing", "Observed"],
+            ),
+            hovertemplate=(
+                "Country: %{y}<br>Year: %{x}<br>"
+                "Status: %{z}<extra></extra>"
+            ),
+        )
+    )
+    coverage_figure.update_layout(
+        title=(
+            f"Renewable electricity share coverage · {coverage_range[0]}–"
+            f"{coverage_range[1]}"
+        ),
+        xaxis_title="Year",
+        yaxis_title="Country",
+    )
+    coverage_figure.update_yaxes(autorange="reversed")
+    safe_plot(
+        coverage_figure,
+        key="transition_gap_coverage",
+        height=max(450, min(850, 24 * len(coverage_countries) + 100)),
+        margin=dict(l=135, r=35, t=65, b=55),
+    )
+    observed_cells = int(coverage_matrix.to_numpy().sum())
+    st.caption(
+        f"{observed_cells:,} of {coverage_matrix.size:,} selected cells contain a "
+        "reported share. A recorded zero is observed; missing values are not filled."
+    )
+else:
+    st.info("Select one or more countries to display their coverage history.")
+
+st.subheader("C. Regional progress comparison")
+ember_region_options = [
+    label for label in EMBER_REGION_LABELS if label in set(region["country"])
+]
+ember_regions = st.multiselect(
+    "Pre-aggregated regional series",
+    ember_region_options,
+    default=ember_region_options,
+    key="gap_regional_series",
+)
+regional_progress_range = st.slider(
+    "Regional progress year range",
+    min_value=2000,
+    max_value=2025,
+    value=(2000, 2025),
+    key="gap_regional_progress_range",
+)
+regional_progress = filter_observations(
+    region,
+    countries=ember_regions,
+    year_range=regional_progress_range,
+)
+if ember_regions:
+    line_chart(
+        regional_progress,
+        x="year",
+        y="renewables_share_elec",
+        color="country",
+        title="Source-reported renewable electricity share by region",
+        y_title="Renewable share of electricity generation (%)",
+        key="transition_gap_regional_progress",
+        color_map={
+            label: REGION_COLORS[
+                "South America"
+                if label.startswith("Latin America")
+                else EMBER_REGION_LABELS[label]
+            ]
+            for label in ember_regions
+        },
+        hover_data={"renewables_share_elec": ":.2f"},
+    )
+    st.caption(
+        "These values come directly from the separate regional CSV. Region definitions "
+        "are source-specific; the series are not recomputed from, averaged with, or "
+        "added to country observations."
+    )
+else:
+    st.info("Select one or more source-defined regional series to compare.")
 
 selected_latest_share = (
     selected_share_rows.sort_values("year").iloc[-1]

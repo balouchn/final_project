@@ -3,11 +3,11 @@
 ## Test design
 
 `tests.py` uses Python's `unittest` and the supplied local CSVs. It checks source file
-loading and row counts, unique output columns, verification of repeated headers,
-duplicate-record diagnostics, inclusive year/country filtering, preservation of
-missing values, numeric conversion and invalid-value diagnostics, complete cases for
-GDP/share, ranking order and ties, percentage formatting, separate regional data,
-and empty selections.
+loading and row counts, repeated-header verification, duplicate-record diagnostics,
+inclusive filtering, preservation of missing values, numeric conversion, GDP/share
+complete cases, ranking order and ties, percentage formatting, separate regional
+data, coordinate coverage and spherical conversion, balanced race cohorts, fingerprint
+denominators, and observed/missing country-year coverage.
 
 ## Numerical example
 
@@ -41,31 +41,35 @@ Run from the project root:
 python -m unittest -v
 ```
 
-The first test run found two incorrect expected values in the tests: Afghanistan has
-100 missing share rows (not 85), and 2022 has 165 complete GDP/share observations
-(not 159). Those expectations were corrected against the supplied files. The
-final run completed **12 tests successfully**, including numeric-conversion coverage:
+The test run completed **19 tests successfully**:
 
 ```text
-Ran 12 tests in 0.430s
+Ran 19 tests
 OK
 ```
 
-The dashboard was also opened in a local browser. All six section headings rendered
-without an app exception. A browser interaction moved the share animation endpoint
-from 2010 to 2011 using **Step forward**, and the displayed chart endpoint updated to
-2011. The local server returned HTTP 200.
+The Streamlit `AppTest` smoke check rendered all ten view headings, the data-notes
+section and 13 Plotly charts without exceptions. This verifies app execution, not
+every browser-side animation or visual detail; inspect the running dashboard before
+submission.
 
 ## Data and visualization safeguards
 
 - Duplicate column copies are retained only after exact equality verification.
 - No observations are imputed, interpolated or automatically deleted.
 - Country and regional records remain separate.
-- The map uses source three-character codes and labels its coverage; unmapped/missing
-  values are not represented as zero.
+- The original map uses source three-character codes; the added 3D globe uses Natural
+  Earth label points and omits the 11 entities without matched coordinates.
 - Country rankings exclude missing values and report the valid count.
 - GDP uses complete cases for the selected year and makes no causal claim.
 - Generation technologies are separate TWh lines, not a stacked total.
+- Coverage cells indicate whether a source value is present; zero remains observed.
+- The animated race uses a balanced cohort observed in every selected year and ranks
+  renewable share, not generation.
+- Fingerprint percentages use total renewable generation as the denominator; missing
+  component values remain missing.
+- Transition-gap boxplots and coverage use country observations; regional trends use
+  the separate pre-aggregated regional file.
 - Share percentages and generation TWh are separate views with separate units.
 - The 2025 share count is sparse relative to earlier recent years and is explicitly
   called out in the app.
@@ -76,6 +80,8 @@ from 2010 to 2011 using **Step forward**, and the displayed chart endpoint updat
   supported by variable names and units, but the exact processing snapshot is not
   independently established.
 - ISO-3 codes may not resolve for every country in Plotly's built-in map.
+- The 3D globe uses Natural Earth representative label points rather than country
+  polygons or centroids; 11 dataset entities have no matched coordinate record.
 - Country boundaries, historical names and political changes complicate long-term
   comparisons.
 - Regional labels include overlapping or source-specific aggregates; the dashboard

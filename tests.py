@@ -12,11 +12,19 @@ import pandas as pd
 from data_prep import (
     COUNTRY_CSV,
     REGION_CSV,
+    COORDINATES_CSV,
+    TECHNOLOGY_COLUMNS,
+    WORLD_REGIONS,
+    complete_share_cohort,
+    country_year_coverage,
     filter_observations,
     format_percentage,
     gdp_share_complete_cases,
+    load_country_coordinates,
     load_datasets,
     rank_countries,
+    spherical_coordinates,
+    technology_fingerprint,
     _read_csv,
 )
 
@@ -179,6 +187,104 @@ class RenewableDataTests(unittest.TestCase):
         self.assertEqual(len(self.bundle.region), 6112)
         self.assertEqual(self.bundle.diagnostics["region"]["entity_count"], 94)
         self.assertTrue(self.bundle.region["iso_code"].isna().all())
+
+    def test_natural_earth_reference_matches_country_iso_codes(self) -> None:
+        self.assertTrue(Path(COORDINATES_CSV).is_file())
+        coordinates = load_country_coordinates()
+        matched = set(self.country["iso_code"].dropna()) & set(coordinates["iso_code"])
+
+        self.assertEqual(len(matched), 209)
+        self.assertTrue(coordinates["region"].isin(WORLD_REGIONS).all())
+        self.assertEqual(
+            coordinates.loc[coordinates["iso_code"].isin(matched), "latitude"].between(
+                -90, 90
+            ).sum(),
+            209,
+        )
+
+    def test_spherical_coordinates_follow_latitude_and_longitude(self) -> None:
+        self.assertEqual(spherical_coordinates(0, 0), (1.0, 0.0, 0.0))
+        north_pole = spherical_coordinates(90, 0)
+        self.assertAlmostEqual(north_pole[0], 0.0)
+        self.assertAlmostEqual(north_pole[1], 0.0)
+        self.assertAlmostEqual(north_pole[2], 1.0)
+
+    def test_complete_share_cohort_excludes_missing_country_years(self) -> None:
+        sample = pd.DataFrame(
+            {
+                "country": ["A", "A", "A", "B", "B", "B"],
+                "year": [2000, 2001, 2002, 2000, 2001, 2002],
+                "renewables_share_elec": [1.0, 2.0, 3.0, 4.0, pd.NA, 6.0],
+            }
+        )
+
+        result = complete_share_cohort(sample, 2000, 2002)
+
+        self.assertEqual(result["country"].unique().tolist(), ["A"])
+        self.assertEqual(result["year"].tolist(), [2000, 2001, 2002])
+        with self.assertRaises(ValueError):
+            complete_share_cohort(sample, 2002, 2000)
+
+    def test_technology_fingerprint_uses_total_generation_denominator(self) -> None:
+        columns = list(TECHNOLOGY_COLUMNS.values())
+        sample = pd.DataFrame(
+            [
+                ["A", 2020, 10.0, 4.0, 2.0, pd.NA, 1.0],
+                ["B", 2020, 0.0, 0.0, 0.0, 0.0, 0.0],
+                ["C", 2020, pd.NA, 1.0, 1.0, 1.0, 1.0],
+            ],
+            columns=["country", "year", "renewables_electricity", *columns],
+        )
+
+        result = technology_fingerprint(sample, 2020, as_percentage=True)
+
+        self.assertAlmostEqual(result.loc[0, "hydro_electricity"], 40.0)
+        self.assertAlmostEqual(result.loc[0, "wind_electricity"], 20.0)
+        self.assertTrue(pd.isna(result.loc[0, "solar_electricity"]))
+        self.assertTrue(result.loc[result["country"] == "B", columns].isna().all().all())
+        self.assertTrue(result.loc[result["country"] == "C", columns].isna().all().all())
+
+    def test_technology_fingerprint_preserves_geographic_filters(self) -> None:
+        sample = pd.DataFrame(
+            {
+                "country": ["A"],
+                "year": [2020],
+                "renewables_electricity": [10.0],
+                **{column: [1.0] for column in TECHNOLOGY_COLUMNS.values()},
+                "iso_code": ["AAA"],
+                "region": ["Europe"],
+            }
+        )
+
+        result = technology_fingerprint(sample, 2020)
+
+        self.assertEqual(result.loc[0, "iso_code"], "AAA")
+        self.assertEqual(result.loc[0, "region"], "Europe")
+
+    def test_country_year_coverage_distinguishes_zero_from_missing(self) -> None:
+        sample = pd.DataFrame(
+            {
+                "country": ["A", "A", "B", "B"],
+                "year": [2020, 2021, 2020, 2021],
+                "renewables_share_elec": [0.0, pd.NA, 25.0, 30.0],
+            }
+        )
+
+        matrix = country_year_coverage(sample, ["A", "B"], 2020, 2021)
+
+        self.assertEqual(matrix.to_numpy().tolist(), [[1, 0], [1, 1]])
+
+    def test_expected_ember_region_series_exist_separately(self) -> None:
+        expected = {
+            "Africa (Ember)",
+            "Asia (Ember)",
+            "Europe (Ember)",
+            "North America (Ember)",
+            "Latin America and Caribbean (Ember)",
+            "Oceania (Ember)",
+        }
+        available = set(self.bundle.region["country"].dropna())
+        self.assertTrue(expected.issubset(available))
 
 
 if __name__ == "__main__":
